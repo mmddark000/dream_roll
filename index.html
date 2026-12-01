@@ -1,0 +1,810 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<meta name="description" content="Dream Roll - A new gaming experience">
+<title>Dream Roll</title>
+
+<!-- مسیر واقعی فایل‌های بازی -->
+<base href="https://huggingface.co/datasets/ali3708/godot-games/resolve/main/minigame/web/">
+
+<style>
+:root {
+    --bg: #090909;
+    --green: #00e676;
+    --white: #fff;
+    --muted: #888;
+    --red: #ff5252;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: Arial, Tahoma, sans-serif;
+    overscroll-behavior: none;
+}
+
+#game-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #000;
+}
+
+#canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    border: none;
+    outline: none;
+    touch-action: none;
+}
+
+#start-screen, #loading, #error {
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+#start-screen {
+    z-index: 10;
+    display: flex;
+    background: radial-gradient(circle at 50% 40%, #183322, #101a13 30%, #090909 75%);
+    transition: opacity .5s, visibility .5s;
+}
+
+#start-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.start-card, .loading-card, .error-card {
+    width: min(420px, 100%);
+    padding: 35px 25px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 23px;
+    background: rgba(18,18,18,.94);
+    box-shadow: 0 20px 90px rgba(0,0,0,.6);
+}
+
+.logo {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 23px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 24px;
+    color: #06140b;
+    font-size: 42px;
+    font-weight: 900;
+    background: linear-gradient(145deg,#69ff9c,#00c853);
+}
+
+.title {
+    margin: 0;
+    color: white;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    direction: ltr;
+}
+
+.subtitle {
+    margin: 12px 0 9px;
+    color: #888;
+    font-size: 11px;
+    letter-spacing: 3px;
+    direction: ltr;
+}
+
+.credit {
+    display: inline-block;
+    margin-bottom: 30px;
+    padding: 5px;
+    color: #aaa;
+    font-size: 13px;
+    direction: ltr;
+    text-decoration: none;
+}
+
+.credit span {
+    color: var(--green);
+    font-weight: bold;
+}
+
+button {
+    cursor: pointer;
+    font-family: inherit;
+}
+
+#start-button, #retry-button {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    color: #06140b;
+    background: linear-gradient(135deg,#69ff9c,#00c853);
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+
+#start-button:disabled, #retry-button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.start-footer {
+    margin-top: 25px;
+    color: #777;
+    font-size: 11px;
+}
+
+#loading {
+    z-index: 15;
+    display: none;
+    background: radial-gradient(circle at center,#17251d,#090909 75%);
+}
+
+.loading-card {
+    width: min(390px,100%);
+}
+
+.loader {
+    width: 42px;
+    height: 42px;
+    margin: 0 auto 23px;
+    border: 3px solid rgba(255,255,255,.1);
+    border-top-color: var(--green);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+#loading-text {
+    color: white;
+    font-size: 14px;
+    margin-bottom: 17px;
+}
+
+.progress-track {
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: #303030;
+}
+
+#progress-bar {
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg,#00a854,#69ff9c);
+    transition: width .25s;
+}
+
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    color: #888;
+    font-size: 11px;
+    direction: ltr;
+}
+
+#loading-percent {
+    color: var(--green);
+    font-weight: bold;
+}
+
+#error {
+    z-index: 30;
+    display: none;
+    background: rgba(0,0,0,.97);
+}
+
+.error-card {
+    width: min(440px,100%);
+    border-color: rgba(255,82,82,.2);
+    background: #171717;
+}
+
+.error-icon {
+    color: var(--red);
+    font-size: 42px;
+    margin-bottom: 15px;
+}
+
+.error-title {
+    color: white;
+    font-size: 19px;
+    margin-bottom: 15px;
+}
+
+#error-message {
+    direction: ltr;
+    text-align: left;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 180px;
+    overflow-y: auto;
+    padding: 12px;
+    border-radius: 9px;
+    background: #0c0c0c;
+    color: #ff8585;
+    font: 12px/1.6 monospace;
+}
+
+.error-help {
+    color: #999;
+    font-size: 12px;
+    line-height: 1.8;
+    margin: 15px 0;
+}
+
+#fullscreen-button {
+    display: none;
+    position: absolute;
+    z-index: 5;
+    top: max(14px,env(safe-area-inset-top));
+    left: max(14px,env(safe-area-inset-left));
+    width: 43px;
+    height: 43px;
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 12px;
+    color: white;
+    background: rgba(20,20,20,.8);
+    font-size: 22px;
+}
+
+@media(max-width:600px) {
+    .start-card { padding: 32px 22px; }
+    .title { font-size: 28px; }
+    .logo { width: 72px; height: 72px; }
+}
+
+@media(orientation:landscape) and (max-height:500px) {
+    .start-card { padding: 15px; }
+    .logo { width: 45px; height: 45px; margin-bottom: 8px; }
+    .title { font-size: 23px; }
+    .credit { margin-bottom: 12px; }
+    .start-footer { margin-top: 12px; }
+}
+</style>
+</head>
+
+<body>
+<div id="game-container">
+
+    <canvas id="canvas" tabindex="0"></canvas>
+
+    <!-- START -->
+    <div id="start-screen">
+        <div class="start-card">
+            <div class="logo">D</div>
+
+            <h1 class="title">DREAM ROLL</h1>
+
+            <p class="subtitle">A NEW GAMING EXPERIENCE</p>
+
+            <a class="credit"
+               href="https://t.me/the_mmd_dark"
+               target="_blank"
+               rel="noopener noreferrer">
+                a game by <span>@the_mmd_dark</span>
+            </a>
+
+            <button id="start-button">START GAME</button>
+
+            <div class="start-footer">
+                برای شروع بازی روی دکمه بالا کلیک کنید
+            </div>
+        </div>
+    </div>
+
+    <!-- LOADING -->
+    <div id="loading">
+        <div class="loading-card">
+            <div class="loader"></div>
+
+            <div id="loading-text">
+                در حال آماده‌سازی بازی...
+            </div>
+
+            <div class="progress-track">
+                <div id="progress-bar"></div>
+            </div>
+
+            <div class="progress-info">
+                <span id="loading-stage">INITIALIZING</span>
+                <span id="loading-percent">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ERROR -->
+    <div id="error">
+        <div class="error-card">
+            <div class="error-icon">!</div>
+
+            <div class="error-title">
+                اجرای بازی با مشکل مواجه شد
+            </div>
+
+            <div id="error-message"></div>
+
+            <div class="error-help">
+                اتصال اینترنت و دسترسی به فایل‌های بازی را بررسی کنید.
+            </div>
+
+            <button id="retry-button">TRY AGAIN</button>
+        </div>
+    </div>
+
+    <!-- FULLSCREEN -->
+    <button id="fullscreen-button" aria-label="Fullscreen">
+        ⛶
+    </button>
+
+</div>
+
+<script>
+"use strict";
+
+/* DREAM ROLL LOADER */
+
+const CONFIG = {
+    baseURL: "https://huggingface.co/datasets/ali3708/godot-games/resolve/main/minigame/web/",
+
+    javascript: "Dream Roll.js",
+    executable: "Dream Roll",
+
+    maxAttempts: 4,
+    retryBaseDelayMs: 1200,
+    scriptTimeoutMs: 60000,
+
+    wasmSize: 37902138,
+    pckSize: 93784
+};
+
+const URLS = {
+    // Hugging Face's resolve endpoint serves the actual file when download=true is set.
+    javascript: new URL(CONFIG.javascript, CONFIG.baseURL).href + "?download=true",
+    wasm: new URL("Dream Roll.wasm", CONFIG.baseURL).href + "?download=true",
+    pck: new URL("Dream Roll.pck", CONFIG.baseURL).href + "?download=true"
+};
+
+const canvas = document.getElementById("canvas");
+const startScreen = document.getElementById("start-screen");
+const startButton = document.getElementById("start-button");
+const loading = document.getElementById("loading");
+const loadingText = document.getElementById("loading-text");
+const progressBar = document.getElementById("progress-bar");
+const loadingPercent = document.getElementById("loading-percent");
+const loadingStage = document.getElementById("loading-stage");
+const errorScreen = document.getElementById("error");
+const errorMessage = document.getElementById("error-message");
+const retryButton = document.getElementById("retry-button");
+const fullscreenButton = document.getElementById("fullscreen-button");
+
+let engine = null;
+let isStarting = false;
+let isStarted = false;
+let scriptPromise = null;
+
+function setProgress(percent, message, stage) {
+    const value = Math.max(0, Math.min(100, percent));
+
+    progressBar.style.width = value + "%";
+    loadingPercent.textContent = Math.round(value) + "%";
+
+    if (message) loadingText.textContent = message;
+    if (stage) loadingStage.textContent = stage;
+}
+
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function showLoading() {
+    startScreen.classList.add("hidden");
+    errorScreen.style.display = "none";
+    loading.style.display = "flex";
+    fullscreenButton.style.display = "none";
+}
+
+function hideLoading() {
+    loading.style.display = "none";
+}
+
+function describeError(error) {
+    if (!error) return "Unknown error";
+
+    return error.stack || error.message || String(error);
+}
+
+function showError(error) {
+    console.error("[Dream Roll]", error);
+
+    isStarting = false;
+
+    loading.style.display = "none";
+    errorScreen.style.display = "flex";
+
+    errorMessage.textContent =
+        describeError(error) +
+        "\n\nCheck the following:\n" +
+        "1. Open the JavaScript file URL directly.\n" +
+        "2. Check whether Hugging Face returns 403, 404 or 502.\n" +
+        "3. Check browser Network and Console tabs.\n" +
+        "4. Make sure the files are publicly accessible.";
+
+    retryButton.disabled = false;
+    startButton.disabled = false;
+}
+
+function retryDelay(attempt) {
+    return CONFIG.retryBaseDelayMs * Math.pow(2, attempt - 1);
+}
+
+/* LOAD GODOT JAVASCRIPT */
+
+function loadGodotScript() {
+
+    if (typeof Engine !== "undefined") {
+        return Promise.resolve();
+    }
+
+    if (scriptPromise) return scriptPromise;
+
+    scriptPromise = new Promise((resolve, reject) => {
+
+        const script = document.createElement("script");
+
+        let finished = false;
+
+        const timeout = setTimeout(() => {
+            if (finished) return;
+
+            finished = true;
+            script.remove();
+
+            reject(new Error(
+                "JavaScript loading timeout:\n" + URLS.javascript
+            ));
+        }, CONFIG.scriptTimeoutMs);
+
+        script.src = URLS.javascript;
+        script.async = true;
+
+        script.onload = () => {
+            if (finished) return;
+
+            finished = true;
+            clearTimeout(timeout);
+
+            if (typeof Engine === "undefined") {
+                reject(new Error(
+                    "JavaScript loaded but Engine was not found."
+                ));
+                return;
+            }
+
+            resolve();
+        };
+
+        script.onerror = () => {
+            if (finished) return;
+
+            finished = true;
+            clearTimeout(timeout);
+
+            reject(new Error(
+                "Cannot download Godot JavaScript:\n" +
+                URLS.javascript
+            ));
+        };
+
+        document.head.appendChild(script);
+    }).catch(error => {
+        scriptPromise = null;
+        throw error;
+    });
+
+    return scriptPromise;
+}
+
+/* LOAD ENGINE */
+
+function createGodotConfig() {
+
+    return {
+        canvas: canvas,
+
+        executable: CONFIG.executable,
+
+        args: [],
+
+        canvasResizePolicy: 2,
+
+        focusCanvas: true,
+
+        experimentalVK: false,
+
+        ensureCrossOriginIsolationHeaders: false,
+
+        // Keep the original Godot filenames/sizes. Godot resolves these assets
+        // relative to the script URL (the Hugging Face web/ directory).
+        fileSizes: {
+            "Dream Roll.wasm": CONFIG.wasmSize,
+            "Dream Roll.pck": CONFIG.pckSize
+        },
+
+        onProgress(current, total) {
+
+            if (total > 0) {
+
+                const percent =
+                    10 + Math.min(75, (current / total) * 75);
+
+                setProgress(
+                    percent,
+                    "در حال دریافت فایل‌های بازی...",
+                    "DOWNLOADING"
+                );
+            }
+        },
+
+        onPrint(...args) {
+            console.log("[Godot]", ...args);
+        },
+
+        onPrintError(...args) {
+            console.error("[Godot]", ...args);
+        },
+
+        onExit(status) {
+            console.log("[Dream Roll] Godot exited:", status);
+
+            isStarted = false;
+            isStarting = false;
+
+            startButton.disabled = false;
+        }
+    };
+}
+
+/* START GAME */
+
+async function startGame() {
+
+    if (isStarting || isStarted) return;
+
+    isStarting = true;
+
+    startButton.disabled = true;
+    retryButton.disabled = true;
+
+    showLoading();
+
+    setProgress(
+        0,
+        "در حال شروع بازی...",
+        "INITIALIZING"
+    );
+
+    try {
+
+        setProgress(
+            3,
+            "در حال بارگذاری موتور بازی...",
+            "JAVASCRIPT"
+        );
+
+        let lastError;
+
+        for (let attempt = 1; attempt <= CONFIG.maxAttempts; attempt++) {
+
+            try {
+
+                if (attempt > 1) {
+
+                    setProgress(
+                        5,
+                        `تلاش مجدد ${attempt} از ${CONFIG.maxAttempts}...`,
+                        "RETRY"
+                    );
+
+                    await sleep(retryDelay(attempt - 1));
+                }
+
+                await loadGodotScript();
+
+                lastError = null;
+                break;
+
+            } catch (error) {
+
+                lastError = error;
+
+                console.warn(
+                    "[Dream Roll] Script attempt failed:",
+                    attempt,
+                    error
+                );
+            }
+        }
+
+        if (lastError) throw lastError;
+
+        if (typeof Engine !== "undefined" &&
+            typeof Engine.getMissingFeatures === "function") {
+
+            const missing = Engine.getMissingFeatures({
+                threads: false
+            });
+
+            if (missing.length > 0) {
+                throw new Error(
+                    "مرورگر قابلیت‌های موردنیاز را ندارد:\n" +
+                    missing.join("\n")
+                );
+            }
+        }
+
+        setProgress(
+            10,
+            "در حال آماده‌سازی موتور Godot...",
+            "ENGINE"
+        );
+
+        engine = new Engine(createGodotConfig());
+
+        setProgress(
+            15,
+            "در حال دریافت فایل WASM و اطلاعات بازی...",
+            "DOWNLOADING"
+        );
+
+        /* Correct Godot API: startGame() */
+
+        await engine.startGame({
+            onProgress(current, total) {
+
+                if (current > 0 && total > 0) {
+
+                    const percent =
+                        15 + Math.min(80, (current / total) * 80);
+
+                    setProgress(
+                        percent,
+                        "در حال بارگذاری بازی...",
+                        "DOWNLOADING"
+                    );
+                }
+            }
+        });
+
+        isStarted = true;
+        isStarting = false;
+
+        setProgress(
+            100,
+            "بازی با موفقیت اجرا شد!",
+            "READY"
+        );
+
+        setTimeout(() => {
+
+            hideLoading();
+
+            fullscreenButton.style.display = "block";
+
+            canvas.focus();
+
+        }, 400);
+
+        console.log("[Dream Roll] Game started successfully.");
+
+    } catch (error) {
+
+        engine = null;
+        showError(error);
+
+    } finally {
+
+        retryButton.disabled = false;
+    }
+}
+
+/* EVENTS */
+
+startButton.addEventListener("click", startGame);
+
+retryButton.addEventListener("click", () => {
+
+    if (isStarting) return;
+
+    location.reload();
+});
+
+fullscreenButton.addEventListener("click", async () => {
+
+    try {
+
+        if (!document.fullscreenElement) {
+
+            await document.documentElement.requestFullscreen();
+
+        } else {
+
+            await document.exitFullscreen();
+        }
+
+    } catch (error) {
+
+        console.warn("Fullscreen unavailable:", error);
+    }
+});
+
+window.addEventListener("offline", () => {
+
+    if (isStarting) {
+
+        loadingText.textContent =
+            "اتصال اینترنت قطع شده است...";
+
+        loadingStage.textContent = "OFFLINE";
+    }
+});
+
+window.addEventListener("online", () => {
+
+    if (isStarting) {
+
+        loadingText.textContent =
+            "اتصال برقرار شد؛ ادامه بارگذاری...";
+    }
+});
+
+/* INITIAL STATE */
+
+startScreen.classList.remove("hidden");
+
+startScreen.style.display = "flex";
+loading.style.display = "none";
+errorScreen.style.display = "none";
+fullscreenButton.style.display = "none";
+
+console.log("[Dream Roll] Ready.");
+console.log("[Dream Roll] Asset URLs:", URLS);
+console.log("[Dream Roll] Base URL:", CONFIG.baseURL);
+
+</script>
+
+</body>
+</html>
